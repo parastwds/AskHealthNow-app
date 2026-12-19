@@ -1,18 +1,42 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
+import { useFonts } from "expo-font";
+import { SplashScreen, Stack } from "expo-router";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { SessionProvider, useSession } from "@/lib/session";
+import { fonts } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    [fonts.regular]: Figtree_400Regular,
+    [fonts.medium]: Figtree_500Medium,
+    [fonts.semibold]: Figtree_600SemiBold,
+    [fonts.bold]: Figtree_700Bold,
+  });
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SessionProvider>
+      <RootNavigator ready={fontsLoaded || !!fontError} />
+    </SessionProvider>
+  );
+}
+
+function RootNavigator({ ready }: { ready: boolean }) {
+  const { session, isLoading } = useSession();
+
+  // Keep the splash screen up until fonts and the saved session are ready.
+  if (!ready || isLoading) return null;
+  SplashScreen.hide();
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+    </Stack>
   );
 }
