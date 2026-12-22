@@ -17,7 +17,6 @@ import { Icon } from "@/components/icon";
 import type { IconName } from "@/components/icon-data";
 import { Button, IconTile, T, type IconTone } from "@/components/ui";
 import { useChats } from "@/lib/chats";
-import { USE_DEMO_DATA } from "@/lib/services";
 import { useSession } from "@/lib/session";
 import { firstName } from "@/lib/validation";
 import { colors, fonts, gutter, radius } from "@/theme/tokens";
@@ -25,7 +24,7 @@ import { colors, fonts, gutter, radius } from "@/theme/tokens";
 const QUICK_ACTIONS: { title: string; body: string; icon: IconName; tone: IconTone; href: Href }[] = [
   { title: "Find a doctor", body: "Book a visit", icon: "stethoscope", tone: "blue", href: "/doctors" },
   { title: "Diagnostic labs", body: "Compare tests", icon: "flask-conical", tone: "green", href: "/labs" },
-  { title: "Medical stores", body: "Find medicines", icon: "store", tone: "green", href: "/stores" },
+  { title: "Medical stores", body: "Find a pharmacy", icon: "store", tone: "green", href: "/stores" },
   { title: "Ambulance", body: "Call now", icon: "ambulance", tone: "red", href: "/ambulance" },
 ];
 
@@ -197,7 +196,7 @@ function Composer({
         </Pressable>
       </View>
       <T variant="tiny" color={colors.muted} style={{ textAlign: "center" }}>
-        {USE_DEMO_DATA ? "Demo replies for now. Not medical advice." : "General information only, not medical advice."}
+        General information only, not medical advice.
       </T>
     </View>
   );

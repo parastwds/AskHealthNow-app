@@ -17,6 +17,7 @@ import type { IconName } from "@/components/icon-data";
 import { Banner, Button, Chip, Field, IconButton, IconTile, Progress, T } from "@/components/ui";
 import { ApiError, authApi, type SignupPayload } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { SPECIALTIES } from "@/lib/specialties";
 import { BLOOD_GROUPS, isEmail, maskDob, parseDob } from "@/lib/validation";
 import { colors, radius } from "@/theme/tokens";
 
@@ -28,7 +29,6 @@ const GENDERS: [Gender, string][] = [
   ["male", "Male"],
   ["other", "Other"],
 ];
-const SPECIALTIES = ["General physician", "Cardiology", "Dermatology", "Pediatrics", "Orthopedics", "Neurology", "Gynecology", "Psychiatry"];
 const MIN_PASSWORD = 8;
 
 type Form = {
@@ -101,7 +101,7 @@ export default function SignUp() {
       if (!form.occupation.trim()) e.occupation = "Tell us what you do.";
     }
     if (s === 3) {
-      if (!form.specialization.trim()) e.specialization = "Add your specialization.";
+      if (!form.specialization) e.specialization = "Choose your specialization.";
       const years = Number(form.experience);
       if (!form.experience || !Number.isInteger(years) || years < 0 || years > 70) e.experience = "Enter whole years, 0–70.";
       if (!form.licenseNumber.trim()) e.licenseNumber = "Enter your license number.";
@@ -135,7 +135,7 @@ export default function SignUp() {
       occupation: form.occupation.trim(),
       ...(form.role === "doctor"
         ? {
-            specialization: form.specialization.trim(),
+            specialization: form.specialization,
             experience: Number(form.experience),
             licenseNumber: form.licenseNumber.trim(),
           }
@@ -317,13 +317,6 @@ export default function SignUp() {
                   <Chip key={s} label={s} selected={form.specialization === s} onPress={() => set("specialization", s)} />
                 ))}
               </Group>
-              <Field
-                label="Or type it"
-                icon="stethoscope"
-                value={SPECIALTIES.includes(form.specialization) ? "" : form.specialization}
-                onChangeText={(v) => set("specialization", v)}
-                placeholder="e.g. Endocrinology"
-              />
               <Field
                 label="Years of experience"
                 icon="briefcase-business"

@@ -1,9 +1,8 @@
 import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from "react";
 
 import type { IconName } from "@/components/icon-data";
-import { ApiError, type Appointment, type Prescription, type Role } from "@/lib/api";
+import { ApiError, careApi, type Appointment, type Prescription, type Role } from "@/lib/api";
 import { doctorName, visitDate } from "@/lib/format";
-import { careApi } from "@/lib/services";
 import { readJson, writeJson } from "@/lib/storage";
 
 export type Notification = {

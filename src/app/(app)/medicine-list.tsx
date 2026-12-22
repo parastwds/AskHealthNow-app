@@ -3,15 +3,16 @@ import { ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { QuantityControl } from "@/components/quantity";
-import { Banner, Button, Card, EmptyState, ScreenHeader, T } from "@/components/ui";
+import { Banner, Button, Card, EmptyState, Loading, ScreenHeader, T } from "@/components/ui";
 import { useCare } from "@/lib/care";
-import { MEDICINES } from "@/lib/catalogue";
+import { useCatalogue } from "@/lib/catalogue";
 import { rupees } from "@/lib/format";
 import { colors, gutter } from "@/theme/tokens";
 
 export default function MedicineList() {
   const { medicineList, clearMedicineList } = useCare();
-  const items = MEDICINES.filter((x) => medicineList[x.id]);
+  const { medicines, error, refresh } = useCatalogue();
+  const items = (medicines ?? []).filter((x) => medicineList[x.id]);
   const total = items.reduce((sum, x) => sum + x.price * medicineList[x.id], 0);
   const needsRx = items.some((x) => x.rx);
 
@@ -27,12 +28,18 @@ export default function MedicineList() {
         right={items.length > 0 ? <Button compact tone="secondary" label="Clear" onPress={clearMedicineList} /> : null}
       />
       <ScrollView style={{ backgroundColor: colors.canvas }} contentContainerStyle={styles.page}>
-        {items.length === 0 ? (
+        {!medicines && Object.keys(medicineList).length > 0 ? (
+          error ? (
+            <EmptyState icon="circle-alert" title="Couldn’t load your list" body={error} action={{ label: "Try again", onPress: refresh }} />
+          ) : (
+            <Loading label="Loading your list" />
+          )
+        ) : items.length === 0 ? (
           <EmptyState
             icon="pill"
             title="Your list is empty"
             body="Add medicines, then send the list to your pharmacy."
-            action={{ label: "Browse medicines", onPress: () => router.dismissTo("/stores") }}
+            action={{ label: "Browse medicines", onPress: () => router.dismissTo("/medicines") }}
           />
         ) : (
           <>

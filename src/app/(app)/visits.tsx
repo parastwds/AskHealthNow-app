@@ -6,11 +6,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import type { IconName } from "@/components/icon-data";
 import { Avatar, Banner, Button, Card, EmptyState, Loading, ScreenHeader, T, Tag, type TagTone } from "@/components/ui";
-import { ApiError, type Appointment, type AppointmentStatus } from "@/lib/api";
+import { ApiError, careApi, type Appointment, type AppointmentStatus } from "@/lib/api";
 import { useCare } from "@/lib/care";
 import { doctorName, visitDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { careApi } from "@/lib/services";
 import { colors, gutter } from "@/theme/tokens";
 
 const STATUS: Record<AppointmentStatus, { label: string; tone: TagTone }> = {

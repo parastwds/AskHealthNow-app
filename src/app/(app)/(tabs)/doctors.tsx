@@ -5,10 +5,10 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-n
 import { AppHeader } from "@/components/app-header";
 import { Icon } from "@/components/icon";
 import { Avatar, Chip, EmptyState, Loading, SearchField, T, Tag } from "@/components/ui";
-import { ApiError, type User } from "@/lib/api";
+import { ApiError, careApi, type User } from "@/lib/api";
 import { doctorName } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { careApi } from "@/lib/services";
+import { SPECIALTIES, toSpecialty } from "@/lib/specialties";
 import { colors, gutter, radius } from "@/theme/tokens";
 
 export default function Doctors() {
@@ -35,12 +35,11 @@ export default function Doctors() {
     }, [load])
   );
 
-  const specialties = [...new Set((doctors ?? []).map((d) => d.specialization).filter((s): s is string => !!s))].sort();
   const needle = query.trim().toLowerCase();
   const shown = (doctors ?? []).filter(
     (d) =>
-      (!specialty || d.specialization === specialty) &&
-      (!needle || [d.fullName, d.specialization, d.address].some((v) => v?.toLowerCase().includes(needle)))
+      (!specialty || toSpecialty(d.specialization) === specialty) &&
+      (!needle || [d.fullName, toSpecialty(d.specialization) ?? d.specialization, d.address].some((v) => v?.toLowerCase().includes(needle)))
   );
 
   return (
@@ -66,14 +65,12 @@ export default function Doctors() {
           Find a doctor
         </T>
         <SearchField value={query} onChangeText={setQuery} placeholder="Name, specialty or area" />
-        {specialties.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-            <Chip label="All" selected={!specialty} onPress={() => setSpecialty(null)} />
-            {specialties.map((s) => (
-              <Chip key={s} label={s} selected={specialty === s} onPress={() => setSpecialty(specialty === s ? null : s)} />
-            ))}
-          </ScrollView>
-        ) : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+          <Chip label="All" selected={!specialty} onPress={() => setSpecialty(null)} />
+          {SPECIALTIES.map((s) => (
+            <Chip key={s} label={s} selected={specialty === s} onPress={() => setSpecialty(specialty === s ? null : s)} />
+          ))}
+        </ScrollView>
 
         {error && !doctors ? (
           <EmptyState icon="circle-alert" title="Couldn’t load doctors" body={error} action={{ label: "Try again", onPress: load }} />
@@ -82,16 +79,18 @@ export default function Doctors() {
         ) : shown.length === 0 ? (
           <EmptyState
             icon="stethoscope"
-            title={doctors.length === 0 ? "No doctors yet" : "No matches"}
+            title={doctors.length === 0 ? "No doctors yet" : specialty && !needle ? `No ${specialty} doctors yet` : "No matches"}
             body={
               doctors.length === 0
                 ? "Doctors appear here as soon as they join AskHealthNow."
-                : "Try a different name or specialty."
+                : specialty && !needle
+                  ? "Try another specialty, or check back soon."
+                  : "Try a different name or specialty."
             }
             action={
               doctors.length > 0
                 ? {
-                    label: "Clear filters",
+                    label: specialty && !needle ? "Show all doctors" : "Clear filters",
                     onPress: () => {
                       setQuery("");
                       setSpecialty(null);
@@ -110,10 +109,11 @@ export default function Doctors() {
 
 function DoctorCard({ doctor }: { doctor: User }) {
   const name = doctorName(doctor.fullName);
+  const specialty = toSpecialty(doctor.specialization) ?? doctor.specialization;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${doctor.specialization ?? "Doctor"}. View and book`}
+      accessibilityLabel={`${name}, ${specialty ?? "Doctor"}. View and book`}
       onPress={() => router.push({ pathname: "/doctor/[id]", params: { id: doctor._id } })}
       style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.blueTint }]}
     >
@@ -123,7 +123,7 @@ function DoctorCard({ doctor }: { doctor: User }) {
           {name}
         </T>
         <T variant="small" color={colors.muted} numberOfLines={1}>
-          {[doctor.specialization, doctor.experience ? `${doctor.experience} yrs experience` : null].filter(Boolean).join(", ")}
+          {[specialty, doctor.experience ? `${doctor.experience} yrs experience` : null].filter(Boolean).join(", ")}
         </T>
         {doctor.address ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>

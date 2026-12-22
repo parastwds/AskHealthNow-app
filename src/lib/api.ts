@@ -69,7 +69,7 @@ export type Appointment = {
   updatedAt: string;
 };
 
-export type Medicine = {
+export type PrescribedMedicine = {
   _id: string;
   medicineName?: string;
   dosage?: string;
@@ -84,9 +84,42 @@ export type Prescription = {
   doctor: EmbeddedUser | string;
   diagnosis: string;
   notes: string;
-  medicines: Medicine[];
+  medicines: PrescribedMedicine[];
   status: "Active" | "Completed" | "Expired";
   createdAt: string;
+};
+
+export type LabPackage = {
+  id: string;
+  name: string;
+  icon: string;
+  about: string;
+  tests: number;
+  price: number; // rupees
+  reportIn: string;
+  includes: string[];
+};
+
+export type Medicine = {
+  id: string;
+  name: string;
+  generic: string;
+  brand: string;
+  category: string;
+  price: number; // rupees
+  rx: boolean;
+};
+
+export type MedicalStore = {
+  id: string;
+  name: string;
+  kind: "Pharmacy" | "Chemist" | "Medical store";
+  address: string;
+  city: string;
+  phone: string | null;
+  hours: string;
+  open24h: boolean;
+  delivers: boolean;
 };
 
 export type BookingPayload = {
@@ -179,6 +212,14 @@ export const careApi = {
     request<{ prescriptions: Prescription[] }>(role === "doctor" ? "/prescriptions/doctor" : "/prescriptions/patient", {
       token,
     }).then((r) => r.prescriptions),
+};
+
+export const catalogueApi = {
+  labPackages: (token: string) =>
+    request<{ labPackages: LabPackage[] }>("/catalogue/labs", { token }).then((r) => r.labPackages),
+  stores: (token: string) => request<{ stores: MedicalStore[] }>("/catalogue/stores", { token }).then((r) => r.stores),
+  medicines: (token: string) =>
+    request<{ medicines: Medicine[] }>("/catalogue/medicines", { token }).then((r) => r.medicines),
 };
 
 export const aiApi = {

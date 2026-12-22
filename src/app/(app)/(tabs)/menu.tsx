@@ -58,6 +58,7 @@ export default function Menu() {
               />
             </>
           ) : null}
+          <Row icon="clipboard-list" title="Medicines" subtitle="Prices and your medicine list" onPress={() => router.push("/medicines")} />
           <Row
             icon="message-circle"
             title="Chats"

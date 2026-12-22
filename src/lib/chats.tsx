@@ -1,7 +1,6 @@
 import { createContext, use, useEffect, useState, type PropsWithChildren } from "react";
 
-import { ApiError } from "@/lib/api";
-import { aiApi } from "@/lib/services";
+import { aiApi, ApiError } from "@/lib/api";
 import { readJson, writeJson } from "@/lib/storage";
 
 export type ChatMessage = {

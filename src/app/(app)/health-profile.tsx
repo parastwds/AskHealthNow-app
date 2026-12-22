@@ -3,10 +3,10 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar, Banner, Button, Card, Chip, Field, ScreenHeader, T } from "@/components/ui";
-import { ApiError, type ProfileUpdate, type User } from "@/lib/api";
+import { ApiError, careApi, type ProfileUpdate, type User } from "@/lib/api";
 import { visitDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { careApi } from "@/lib/services";
+import { SPECIALTIES, toSpecialty } from "@/lib/specialties";
 import { useKeyboardVisible } from "@/lib/use-keyboard-visible";
 import { BLOOD_GROUPS } from "@/lib/validation";
 import { colors, gutter } from "@/theme/tokens";
@@ -30,7 +30,7 @@ export default function HealthProfile() {
     ["Occupation", user.occupation],
     ...(user.role === "doctor"
       ? ([
-          ["Specialization", user.specialization],
+          ["Specialization", toSpecialty(user.specialization) ?? user.specialization],
           ["Qualification", user.qualification],
           ["Experience", user.experience ? `${user.experience} years` : undefined],
           ["Fee per visit", user.consultationFee ? `$${user.consultationFee}` : undefined],
@@ -102,7 +102,7 @@ function EditForm({ user, token, onDone }: { user: User; token: string; onDone: 
   const [occupation, setOccupation] = useState(user.occupation ?? "");
   const [bloodGroup, setBloodGroup] = useState(user.bloodGroup ?? "");
   const [medicalHistory, setMedicalHistory] = useState(user.medicalHistory ?? "");
-  const [specialization, setSpecialization] = useState(user.specialization ?? "");
+  const [specialization, setSpecialization] = useState(toSpecialty(user.specialization) ?? user.specialization ?? "");
   const [qualification, setQualification] = useState(user.qualification ?? "");
   const [fee, setFee] = useState(user.consultationFee ? String(user.consultationFee) : "");
   const [phoneError, setPhoneError] = useState<string>();
@@ -121,7 +121,7 @@ function EditForm({ user, token, onDone }: { user: User; token: string; onDone: 
       bloodGroup,
       ...(isDoctor
         ? {
-            specialization: specialization.trim(),
+            specialization,
             qualification: qualification.trim(),
             ...(fee ? { consultationFee: Number(fee) } : {}),
           }
@@ -164,7 +164,14 @@ function EditForm({ user, token, onDone }: { user: User; token: string; onDone: 
         </View>
         {isDoctor ? (
           <>
-            <Field label="Specialization" icon="stethoscope" value={specialization} onChangeText={setSpecialization} />
+            <View style={{ gap: 8 }}>
+              <T variant="smallStrong">Specialization</T>
+              <View style={styles.wrap}>
+                {SPECIALTIES.map((s) => (
+                  <Chip key={s} label={s} selected={specialization === s} onPress={() => setSpecialization(s)} />
+                ))}
+              </View>
+            </View>
             <Field label="Qualification" icon="file-text" value={qualification} onChangeText={setQualification} placeholder="MBBS, MD" />
             <Field
               label="Fee per visit ($)"

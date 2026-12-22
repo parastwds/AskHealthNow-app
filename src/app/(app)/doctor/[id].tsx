@@ -4,11 +4,11 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar, Banner, Button, Card, Chip, EmptyState, Field, IconTile, Loading, ScreenHeader, T, Tag } from "@/components/ui";
-import { ApiError, type ConsultationType, type User } from "@/lib/api";
+import { ApiError, careApi, type ConsultationType, type User } from "@/lib/api";
 import { useCare } from "@/lib/care";
 import { doctorName, upcomingDays, visitDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { careApi } from "@/lib/services";
+import { toSpecialty } from "@/lib/specialties";
 import { useKeyboardVisible } from "@/lib/use-keyboard-visible";
 import { colors, gutter, radius } from "@/theme/tokens";
 
@@ -122,7 +122,7 @@ export default function DoctorScreen() {
                   <View style={{ flex: 1, gap: 4 }}>
                     <T variant="heading">{name}</T>
                     <T variant="small" color={colors.muted}>
-                      {[doctor.specialization, doctor.qualification].filter(Boolean).join(", ") || "Doctor"}
+                      {[toSpecialty(doctor.specialization) ?? doctor.specialization, doctor.qualification].filter(Boolean).join(", ") || "Doctor"}
                     </T>
                     {doctor.verified ? <Tag label="Verified" tone="green" /> : null}
                   </View>

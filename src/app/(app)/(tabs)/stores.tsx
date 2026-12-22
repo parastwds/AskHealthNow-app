@@ -1,127 +1,170 @@
-import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Linking, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { AppHeader } from "@/components/app-header";
 import { Icon } from "@/components/icon";
-import { QuantityControl } from "@/components/quantity";
-import { Chip, EmptyState, SearchField, T, Tag } from "@/components/ui";
-import { useCare } from "@/lib/care";
-import { MEDICINE_CATEGORIES, MEDICINES, type MedicineCategory } from "@/lib/catalogue";
-import { rupees } from "@/lib/format";
+import type { IconName } from "@/components/icon-data";
+import { Banner, Button, Chip, EmptyState, IconTile, Loading, SearchField, T, Tag } from "@/components/ui";
+import type { MedicalStore } from "@/lib/api";
+import { useCatalogue } from "@/lib/catalogue";
 import { colors, gutter, radius } from "@/theme/tokens";
 
+const FILTERS: { label: string; matches: (s: MedicalStore) => boolean }[] = [
+  { label: "Pharmacies", matches: (s) => s.kind === "Pharmacy" },
+  { label: "Chemists", matches: (s) => s.kind === "Chemist" },
+  { label: "Medical stores", matches: (s) => s.kind === "Medical store" },
+  { label: "Open 24 hours", matches: (s) => s.open24h },
+  { label: "Home delivery", matches: (s) => s.delivers },
+];
+
 export default function Stores() {
-  const { medicineList } = useCare();
+  const { stores, error, refresh } = useCatalogue();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<MedicineCategory | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
-  const shown = MEDICINES.filter(
-    (x) =>
-      (!category || x.category === category) &&
-      (!needle || [x.name, x.generic, x.brand].some((v) => v.toLowerCase().includes(needle)))
+  const matches = FILTERS.find((f) => f.label === filter)?.matches;
+  const shown = (stores ?? []).filter(
+    (s) =>
+      (!matches || matches(s)) && (!needle || [s.name, s.kind, s.address, s.city].some((v) => v.toLowerCase().includes(needle)))
   );
-  const count = Object.values(medicineList).reduce((sum, n) => sum + n, 0);
+
+  const open = (url: string, failure: string) => {
+    setLinkError(null);
+    Linking.openURL(url).catch(() => setLinkError(failure));
+  };
 
   return (
     <View style={{ flex: 1 }}>
       <AppHeader />
       <FlatList
         data={shown}
-        keyExtractor={(x) => x.id}
+        keyExtractor={(s) => s.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ padding: gutter, paddingBottom: count > 0 ? 96 : 28 }}
-        ListHeaderComponent={
-          <View style={{ gap: 12, marginBottom: 12 }}>
-            <T variant="title" accessibilityRole="header">
-              Medical stores
-            </T>
-            <SearchField value={query} onChangeText={setQuery} placeholder="Medicine or ingredient" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-              <Chip label="All" selected={!category} onPress={() => setCategory(null)} />
-              {MEDICINE_CATEGORIES.map((c) => (
-                <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />
-              ))}
-            </ScrollView>
-          </View>
-        }
-        ListEmptyComponent={
-          <EmptyState
-            icon="pill"
-            title="No matching medicines"
-            body="Check the spelling, or search by ingredient such as paracetamol."
-            action={{
-              label: "Clear filters",
-              onPress: () => {
-                setQuery("");
-                setCategory(null);
-              },
+        contentContainerStyle={styles.page}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.blue}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await refresh();
+              setRefreshing(false);
             }}
           />
         }
-        renderItem={({ item, index }) => (
-          <View style={[styles.item, index === 0 && styles.first, index === shown.length - 1 && styles.last]}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T variant="label">{item.name}</T>
-              <T variant="small" color={colors.muted}>
-                {item.generic}, {item.brand}
-              </T>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
-                <T variant="smallStrong">{rupees(item.price)}</T>
-                {item.rx ? <Tag label="Needs prescription" tone="amber" /> : null}
-              </View>
-            </View>
-            <QuantityControl id={item.id} name={item.name} />
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <T variant="title" accessibilityRole="header">
+              Medical stores
+            </T>
+            <SearchField value={query} onChangeText={setQuery} placeholder="Store name, area or city" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+              <Chip label="All" selected={!filter} onPress={() => setFilter(null)} />
+              {FILTERS.map(({ label }) => (
+                <Chip key={label} label={label} selected={filter === label} onPress={() => setFilter(filter === label ? null : label)} />
+              ))}
+            </ScrollView>
+            {linkError ? <Banner message={linkError} /> : null}
           </View>
-        )}
+        }
+        ListEmptyComponent={
+          !stores ? (
+            error ? (
+              <EmptyState icon="circle-alert" title="Couldn’t load stores" body={error} action={{ label: "Try again", onPress: refresh }} />
+            ) : (
+              <Loading label="Loading stores" />
+            )
+          ) : stores.length === 0 ? (
+            <EmptyState icon="store" title="No stores yet" body="Pharmacies and chemists appear here once they’re added." />
+          ) : (
+            <EmptyState
+              icon="store"
+              title="No matching stores"
+              body="Try another name, area or city."
+              action={{
+                label: "Clear filters",
+                onPress: () => {
+                  setQuery("");
+                  setFilter(null);
+                },
+              }}
+            />
+          )
+        }
+        renderItem={({ item }) => <StoreCard store={item} onOpen={open} />}
       />
-      {count > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/medicine-list")}
-          style={({ pressed }) => [styles.bar, pressed && { backgroundColor: colors.blueDeep }]}
-        >
-          <Icon name="clipboard-list" size={20} color={colors.white} />
-          <T variant="label" color={colors.white} style={{ flex: 1 }}>
-            {count} {count === 1 ? "item" : "items"} on your list
-          </T>
-          <T variant="label" color={colors.white}>
-            View
-          </T>
-          <Icon name="chevron-right" size={19} color={colors.white} />
-        </Pressable>
-      ) : null}
+    </View>
+  );
+}
+
+function StoreCard({ store, onOpen }: { store: MedicalStore; onOpen: (url: string, failure: string) => void }) {
+  const { name, phone } = store;
+  const place = `${store.address}, ${store.city}`;
+  return (
+    <View style={styles.card}>
+      <View style={{ flexDirection: "row", gap: 14 }}>
+        <IconTile icon="store" tone="green" size={48} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T variant="label">{name}</T>
+          <Detail icon="map-pin" text={place} />
+          {store.hours ? <Detail icon="clock" text={store.hours} /> : null}
+          <View style={styles.tags}>
+            <Tag label={store.kind} />
+            {store.open24h ? <Tag label="24 hours" tone="green" /> : null}
+            {store.delivers ? <Tag label="Home delivery" tone="grey" /> : null}
+          </View>
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {phone ? (
+          <Button
+            compact
+            icon="phone"
+            label="Call"
+            style={{ flex: 1 }}
+            onPress={() => onOpen(`tel:${phone.replace(/[^\d+]/g, "")}`, `This device can’t make calls. Dial ${phone} from a phone.`)}
+          />
+        ) : null}
+        <Button
+          compact
+          tone="secondary"
+          icon="map-pin"
+          label="Directions"
+          style={{ flex: 1 }}
+          onPress={() =>
+            onOpen(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${place}`)}`, "Couldn’t open maps.")
+          }
+        />
+      </View>
+    </View>
+  );
+}
+
+function Detail({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+      <Icon name={icon} size={14} color={colors.muted} />
+      <T variant="small" color={colors.muted} style={{ flex: 1 }}>
+        {text}
+      </T>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { padding: gutter, gap: 12, paddingBottom: 28 },
   bleed: { marginHorizontal: -gutter, flexGrow: 0 },
   chips: { paddingHorizontal: gutter, gap: 8 },
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+  card: {
+    gap: 14,
     padding: 14,
-    backgroundColor: colors.card,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderTopWidth: 0,
     borderColor: colors.line,
+    backgroundColor: colors.card,
   },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
-  bar: {
-    position: "absolute",
-    left: gutter,
-    right: gutter,
-    bottom: 12,
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 18,
-    borderRadius: radius.md,
-    backgroundColor: colors.blue,
-  },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
 });
